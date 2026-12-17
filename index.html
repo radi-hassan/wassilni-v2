@@ -173,7 +173,11 @@
   <script>
     const DEFAULT_URL = "https://cusadxngdstaeagypjnu.supabase.co";
     const DEFAULT_KEY = "sb_publishable_3OEhYII1YHV27lN02nahyw_KOKYI7fr";
-    const VERSION_URL = "https://raw.githubusercontent.com/popnsepjsn-stack/wassilni-v2/main/version.json";
+    const VERSION_URLS = [
+      "./version.json",
+      "https://raw.githubusercontent.com/radi-hassan/wassilni-v2/main/version.json",
+      "https://raw.githubusercontent.com/popnsepjsn-stack/wassilni-v2/main/version.json"
+    ];
 
     let sbClient = null;
 
@@ -216,13 +220,16 @@
     }
 
     async function checkVersion() {
-      try {
-        const res = await fetch(VERSION_URL + "?t=" + Date.now());
-        if (!res.ok) return;
-        const data = await res.json();
-        document.getElementById("versionInfo").textContent =
-          `الإصدار: ${data.version_name || "2.0.0"} (كود ${data.version_code || 2})`;
-      } catch (_) {}
+      for (const baseUrl of VERSION_URLS) {
+        try {
+          const res = await fetch(baseUrl + "?t=" + Date.now());
+          if (!res.ok) continue;
+          const data = await res.json();
+          document.getElementById("versionInfo").textContent =
+            `الإصدار: ${data.version_name || "2.0.0"} (كود ${data.version_code || 2})`;
+          return;
+        } catch (_) {}
+      }
     }
 
     async function loadSettings() {
