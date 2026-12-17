@@ -1,0 +1,38 @@
+name: Build Rust WASM Speed Engine
+
+on:
+  push:
+    paths:
+      - "rust-speed-test/Cargo.toml"
+      - "rust-speed-test/src/**"
+      - ".github/workflows/build-rust-wasm.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust wasm32 target
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --version
+          cargo --version
+
+      - name: Run Rust unit tests
+        working-directory: rust-speed-test
+        run: cargo test --verbose
+
+      - name: Build WebAssembly release binary
+        working-directory: rust-speed-test
+        run: |
+          cargo build --release --target wasm32-unknown-unknown
+          ls -lh target/wasm32-unknown-unknown/release/rust_speed_engine.wasm
+
+      - name: Upload compiled WASM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-speed-engine-wasm
+          path: rust-speed-test/target/wasm32-unknown-unknown/release/rust_speed_engine.wasm

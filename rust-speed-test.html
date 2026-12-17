@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فحص سرعة الإنترنت — محرك Rust (WebAssembly)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-soft: #162032;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --rust: #f97316;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1e1b4b 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 20px 16px 40px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 840px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 1.95rem;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .badge.rust {
+      border-color: rgba(249, 115, 22, 0.55);
+      color: #fdba74;
+    }
+
+    .badge.ok {
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+
+    .badge.offline {
+      border-color: rgba(239, 68, 68, 0.55);
+      color: #fca5a5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 14px;
+      text-align: center;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .metric-card.active {
+      border-color: var(--rust);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .metric-unit {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .metric-sub {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--rust), var(--accent));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 150px;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    .summary-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      display: none;
+    }
+
+    .summary-box.show {
+      display: block;
+    }
+
+    .summary-box.ok {
+      border-color: var(--accent);
+      color: #a7f3d0;
+    }
+
+    .summary-box.error {
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>فحص سرعة الإنترنت</h1>
+      <p>أداة متكاملة لقياس التنزيل والرفع وزمن الاستجابة واستقرار الاتصال بمحرك Rust</p>
+      <div class="badges">
+        <span id="engineBadge" class="badge rust">محرك التحليل: جاري تحميل Rust (WebAssembly)...</span>
+        <span id="connBadge" class="badge ok">حالة الاتصال: جاري التحقق...</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div id="cardDownload" class="metric-card">
+        <div class="metric-label">سرعة التنزيل (Download)</div>
+        <div>
+          <span id="downloadVal" class="metric-value">--</span>
+          <span class="metric-unit">Mbps</span>
+        </div>
+        <div id="downloadSub" class="metric-sub">بانتظار الفحص</div>
+      </div>
+
+      <div id="cardUpload" class="metric-card">
+        <div class="metric-label">سرعة الرفع (Upload)</div>
+        <div>
+          <span id="uploadVal" class="metric-value">--</span>
+          <span class="metric-unit">Mbps</span>
+        </div>
+        <div id="uploadSub" class="metric-sub">بانتظار الفحص</div>
+      </div>
+
+      <div id="cardPing" class="metric-card">
+        <div class="metric-label">زمن الاستجابة (Ping)</div>
+        <div>
+          <span id="pingVal" class="metric-value">--</span>
+          <span class="metric-unit">ms</span>
+        </div>
+        <div id="pingSub" class="metric-sub">بانتظار الفحص</div>
+      </div>
+
+      <div id="cardStability" class="metric-card">
+        <div class="metric-label">استقرار الاتصال</div>
+        <div>
+          <span id="stabilityVal" class="metric-value">--</span>
+          <span class="metric-unit">%</span>
+        </div>
+        <div id="stabilitySub" class="metric-sub">التذبذب والفقد</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="progress-top">
+        <span id="stageText">جاهز لبدء الفحص</span>
+        <strong id="progressPct">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div class="actions">
+        <button id="startBtn" class="btn-primary" type="button">بدء الفحص</button>
+        <button id="retestBtn" class="btn-secondary" type="button" disabled>إعادة الفحص</button>
+      </div>
+
+      <div id="summaryBox" class="summary-box"></div>
+    </div>
+
+    <footer>
+      يتم حساب المقاييس وتحليل استقرار الاتصال عبر وحدة Rust المترجمة إلى WebAssembly مع قياس شبكي فعلي عبر Cloudflare Speed Test.
+    </footer>
+  </div>
+
+  <script>
+    const DOWNLOAD_ENDPOINT = "https://speed.cloudflare.com/__down";
+    const UPLOAD_ENDPOINT = "https://speed.cloudflare.com/__up";
+    const WASM_URLS = [
+      "./rust-speed-test/rust_speed_engine.wasm",
+      "https://raw.githubusercontent.com/radi-hassan/wassilni-v2/main/rust-speed-test/rust_speed_engine.wasm"
+    ];
+
+    const engineBadge = document.getElementById("engineBadge");
+    const connBadge = document.getElementById("connBadge");
+
+    const cardDownload = document.getElementById("cardDownload");
+    const cardUpload = document.getElementById("cardUpload");
+    const cardPing = document.getElementById("cardPing");
+    const cardStability = document.getElementById("cardStability");
+
+    const downloadVal = document.getElementById("downloadVal");
+    const downloadSub = document.getElementById("downloadSub");
+    const uploadVal = document.getElementById("uploadVal");
+    const uploadSub = document.getElementById("uploadSub");
+    const pingVal = document.getElementById("pingVal");
+    const pingSub = document.getElementById("pingSub");
+    const stabilityVal = document.getElementById("stabilityVal");
+    const stabilitySub = document.getElementById("stabilitySub");
+
+    const stageText = document.getElementById("stageText");
+    const progressPct = document.getElementById("progressPct");
+    const progressFill = document.getElementById("progressFill");
+    const summaryBox = document.getElementById("summaryBox");
+
+    const startBtn = document.getElementById("startBtn");
+    const retestBtn = document.getElementById("retestBtn");
+
+    let engine = null;
+    let activeController = null;
+
+    // Fallback JS implementation matching the exact Rust engine formulas if WASM is blocked (e.g., file://)
+    function createFallbackEngine() {
+      let pings = [];
+      let lost = 0;
+      return {
+        mode: "fallback",
+        calc_mbps(bytes, durationMs) {
+          if (bytes <= 0 || durationMs <= 0) return 0;
+          return (bytes * 8) / ((durationMs / 1000) * 1_000_000);
+        },
+        ping_reset() { pings = []; lost = 0; },
+        ping_push(ms) { if (Number.isFinite(ms) && ms >= 0) pings.push(ms); },
+        ping_record_loss() { lost += 1; },
+        ping_median_ms() {
+          if (!pings.length) return 0;
+          const s = [...pings].sort((a, b) => a - b);
+          const m = Math.floor(s.length / 2);
+          return s.length % 2 === 0 ? (s[m - 1] + s[m]) / 2 : s[m];
+        },
+        ping_min_ms() { return pings.length ? Math.min(...pings) : 0; },
+        ping_jitter_ms() {
+          if (pings.length < 2) return 0;
+          let sum = 0;
+          for (let i = 1; i < pings.length; i++) sum += Math.abs(pings[i] - pings[i - 1]);
+          return sum / (pings.length - 1);
+        },
+        ping_loss_pct() {
+          const total = pings.length + lost;
+          return total ? (lost / total) * 100 : 0;
+        },
+        stability_score() {
+          if (!pings.length) return 0;
+          const jitter = this.ping_jitter_ms();
+          const loss = this.ping_loss_pct();
+          const median = this.ping_median_ms();
+          const mean = pings.reduce((a, b) => a + b, 0) / pings.length;
+          const stdDev = Math.sqrt(pings.reduce((a, x) => a + (x - mean) ** 2, 0) / pings.length);
+          const score = 100 - Math.min(jitter * 1.1, 40) - Math.min(stdDev * 0.6, 20) - Math.min(loss * 1.5, 50) - (median > 120 ? Math.min((median - 120) * 0.08, 15) : 0);
+          return Math.max(0, Math.min(100, score));
+        },
+        quality_tier(dl, ul, ping, stab) {
+          if (dl >= 50 && ul >= 10 && ping <= 60 && stab >= 85) return 3;
+          if (dl >= 20 && ul >= 5 && ping <= 120 && stab >= 70) return 2;
+          if (dl >= 5 && stab >= 50) return 1;
+          return 0;
+        }
+      };
+    }
+
+    async function loadRustWasmEngine() {
+      for (const url of WASM_URLS) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const bytes = await res.arrayBuffer();
+          const { instance } = await WebAssembly.instantiate(bytes, {});
+          const ex = instance.exports;
+          if (typeof ex.calc_mbps === "function" && typeof ex.stability_score === "function") {
+            engine = {
+              mode: "rust-wasm",
+              calc_mbps: ex.calc_mbps,
+              ping_reset: ex.ping_reset,
+              ping_push: ex.ping_push,
+              ping_record_loss: ex.ping_record_loss,
+              ping_median_ms: ex.ping_median_ms,
+              ping_min_ms: ex.ping_min_ms,
+              ping_jitter_ms: ex.ping_jitter_ms,
+              ping_loss_pct: ex.ping_loss_pct,
+              stability_score: ex.stability_score,
+              quality_tier: ex.quality_tier
+            };
+            engineBadge.textContent = "محرك التحليل: Rust (WebAssembly) نشط ✓";
+            engineBadge.className = "badge rust";
+            return;
+          }
+        } catch (_) {}
+      }
+      engine = createFallbackEngine();
+      engineBadge.textContent = "محرك التحليل: وضع التوافق المحلي (افتح عبر HTTPS لتشغيل WASM)";
+      engineBadge.className = "badge";
+    }
+
+    function updateConnectionBadge() {
+      if (navigator.onLine) {
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        const netType = conn && conn.effectiveType ? ` (${conn.effectiveType.toUpperCase()})` : "";
+        connBadge.textContent = "حالة الاتصال: متصل بالإنترنت" + netType;
+        connBadge.className = "badge ok";
+      } else {
+        connBadge.textContent = "حالة الاتصال: غير متصل بالإنترنت";
+        connBadge.className = "badge offline";
+      }
+    }
+
+    function setActiveCard(card) {
+      [cardDownload, cardUpload, cardPing, cardStability].forEach((c) => c.classList.remove("active"));
+      if (card) card.classList.add("active");
+    }
+
+    function setProgress(pct, text) {
+      const val = Math.max(0, Math.min(100, Math.round(pct)));
+      progressFill.style.width = val + "%";
+      progressPct.textContent = val + "%";
+      if (text) stageText.textContent = text;
+    }
+
+    function showSummary(msg, type = "ok") {
+      summaryBox.textContent = msg;
+      summaryBox.className = "summary-box show " + type;
+    }
+
+    function resetCards() {
+      downloadVal.textContent = "--";
+      downloadSub.textContent = "بانتظار الفحص";
+      uploadVal.textContent = "--";
+      uploadSub.textContent = "بانتظار الفحص";
+      pingVal.textContent = "--";
+      pingSub.textContent = "بانتظار الفحص";
+      stabilityVal.textContent = "--";
+      stabilitySub.textContent = "التذبذب والفقد";
+      summaryBox.className = "summary-box";
+      summaryBox.textContent = "";
+    }
+
+    async function measurePingAndStability(signal) {
+      setActiveCard(cardPing);
+      setProgress(10, "جاري قياس زمن الاستجابة واستقرار الاتصال عبر محرك Rust...");
+      engine.ping_reset();
+
+      const totalProbes = 8;
+      for (let i = 0; i < totalProbes; i++) {
+        const t0 = performance.now();
+        try {
+          const res = await fetch(`${DOWNLOAD_ENDPOINT}?bytes=0&r=${Date.now()}-${i}`, {
+            cache: "no-store",
+            signal
+          });
+          if (!res.ok) {
+            engine.ping_record_loss();
+          } else {
+            await res.arrayBuffer();
+            const rtt = performance.now() - t0;
+            if (i > 0) engine.ping_push(rtt); // تجاهل الطلب الأول لتهيئة الاتصال
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") throw err;
+          engine.ping_record_loss();
+        }
+        setProgress(10 + ((i + 1) / totalProbes) * 20);
+      }
+
+      const median = engine.ping_median_ms();
+      const minMs = engine.ping_min_ms();
+      const jitter = engine.ping_jitter_ms();
+      const lossPct = engine.ping_loss_pct();
+      const stability = engine.stability_score();
+
+      pingVal.textContent = median.toFixed(0);
+      pingSub.textContent = `أدنى: ${minMs.toFixed(0)} ms`;
+
+      setActiveCard(cardStability);
+      stabilityVal.textContent = stability.toFixed(0);
+      stabilitySub.textContent = `تذبذب: ${jitter.toFixed(1)} ms • فقد: ${lossPct.toFixed(0)}%`;
+
+      return { median, jitter, lossPct, stability };
+    }
+
+    async function measureDownload(signal) {
+      setActiveCard(cardDownload);
+      setProgress(35, "جاري قياس سرعة التنزيل (Download)...");
+      downloadSub.textContent = "جاري تنزيل 10 MB...";
+
+      const targetBytes = 10_000_000;
+      const start = performance.now();
+      const res = await fetch(`${DOWNLOAD_ENDPOINT}?bytes=${targetBytes}&r=${Date.now()}`, {
+        cache: "no-store",
+        signal
+      });
+      if (!res.ok) throw new Error("فشل اختبار التنزيل");
+
+      let loaded = 0;
+      if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          loaded += value.byteLength;
+          const elapsed = performance.now() - start;
+          if (elapsed > 60) {
+            downloadVal.textContent = engine.calc_mbps(loaded, elapsed).toFixed(2);
+          }
+          setProgress(35 + Math.min(1, loaded / targetBytes) * 30);
+        }
+      } else {
+        const buf = await res.arrayBuffer();
+        loaded = buf.byteLength;
+      }
+
+      const elapsedMs = Math.max(1, performance.now() - start);
+      const mbps = engine.calc_mbps(loaded, elapsedMs);
+      downloadVal.textContent = mbps.toFixed(2);
+      downloadSub.textContent = `${(loaded / 1_000_000).toFixed(1)} MB خلال ${(elapsedMs / 1000).toFixed(2)} ثانية`;
+      setProgress(65);
+      return mbps;
+    }
+
+    function measureUpload(signal) {
+      setActiveCard(cardUpload);
+      setProgress(70, "جاري قياس سرعة الرفع (Upload)...");
+      uploadSub.textContent = "جاري رفع 2 MB...";
+
+      const uploadBytes = 2_000_000;
+      const payload = new Uint8Array(uploadBytes);
+      for (let i = 0; i < uploadBytes; i += 4096) payload[i] = i % 256;
+
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const start = performance.now();
+        const onAbort = () => xhr.abort();
+        signal.addEventListener("abort", onAbort, { once: true });
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && e.total > 0) {
+            const elapsed = performance.now() - start;
+            if (elapsed > 60) {
+              uploadVal.textContent = engine.calc_mbps(e.loaded, elapsed).toFixed(2);
+            }
+            setProgress(70 + Math.min(1, e.loaded / e.total) * 28);
+          }
+        };
+
+        xhr.onload = () => {
+          signal.removeEventListener("abort", onAbort);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            const elapsedMs = Math.max(1, performance.now() - start);
+            const mbps = engine.calc_mbps(uploadBytes, elapsedMs);
+            uploadVal.textContent = mbps.toFixed(2);
+            uploadSub.textContent = `${(uploadBytes / 1_000_000).toFixed(1)} MB خلال ${(elapsedMs / 1000).toFixed(2)} ثانية`;
+            setProgress(100, "اكتمل الفحص بنجاح");
+            resolve(mbps);
+          } else {
+            reject(new Error("فشل اختبار الرفع (HTTP " + xhr.status + ")"));
+          }
+        };
+
+        xhr.onerror = () => {
+          signal.removeEventListener("abort", onAbort);
+          reject(new Error("تعذر الاتصال بخادم الرفع"));
+        };
+
+        xhr.onabort = () => {
+          signal.removeEventListener("abort", onAbort);
+          reject(new DOMException("Aborted", "AbortError"));
+        };
+
+        xhr.open("POST", `${UPLOAD_ENDPOINT}?r=${Date.now()}`, true);
+        xhr.setRequestHeader("Content-Type", "application/octet-stream");
+        xhr.send(payload);
+      });
+    }
+
+    function tierLabel(tier) {
+      if (tier === 3) return "ممتاز — اتصال سريع ومستقر للبث والألعاب والعمل السحابي.";
+      if (tier === 2) return "جيد جدًا — مناسب للتصفح ومكالمات الفيديو والبث.";
+      if (tier === 1) return "متوسط — مناسب للاستخدام اليومي مع بعض التذبذب.";
+      return "ضعيف — يُنصح بفحص الشبكة أو الاقتراب من الموجه.";
+    }
+
+    async function runTest() {
+      if (!engine) await loadRustWasmEngine();
+      if (activeController) activeController.abort();
+
+      if (!navigator.onLine) {
+        updateConnectionBadge();
+        showSummary("لا يوجد اتصال بالإنترنت حاليًا. تحقق من الشبكة ثم أعد المحاولة.", "error");
+        return;
+      }
+
+      activeController = new AbortController();
+      const { signal } = activeController;
+      startBtn.disabled = true;
+      retestBtn.disabled = true;
+      resetCards();
+
+      try {
+        const net = await measurePingAndStability(signal);
+        const dl = await measureDownload(signal);
+        const ul = await measureUpload(signal);
+        const tier = engine.quality_tier(dl, ul, net.median, net.stability);
+
+        setActiveCard(null);
+        const engineLabel = engine.mode === "rust-wasm" ? "Rust WebAssembly" : "التوافق المحلي";
+        showSummary(
+          `النتيجة (${engineLabel}): التنزيل ${dl.toFixed(2)} Mbps • الرفع ${ul.toFixed(2)} Mbps • Ping ${net.median.toFixed(0)} ms • الاستقرار ${net.stability.toFixed(0)}% — التقييم: ${tierLabel(tier)}`,
+          "ok"
+        );
+      } catch (err) {
+        setActiveCard(null);
+        if (err && err.name === "AbortError") return;
+        setProgress(0, "تعذر إكمال الفحص");
+        showSummary("حدث خطأ أثناء الفحص: " + (err && err.message ? err.message : "تحقق من الشبكة"), "error");
+      } finally {
+        startBtn.disabled = false;
+        retestBtn.disabled = false;
+      }
+    }
+
+    startBtn.addEventListener("click", runTest);
+    retestBtn.addEventListener("click", runTest);
+    window.addEventListener("online", updateConnectionBadge);
+    window.addEventListener("offline", updateConnectionBadge);
+
+    updateConnectionBadge();
+    loadRustWasmEngine();
+  </script>
+</body>
+</html>
