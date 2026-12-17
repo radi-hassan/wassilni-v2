@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>فحص سرعة الإنترنت</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-soft: #162032;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --blue: #38bdf8;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 20px 16px 40px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .header h1 {
+      margin: 0 0 8px;
+      font-size: 1.9rem;
+      letter-spacing: -0.01em;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .status-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .dot.offline {
+      background: var(--red);
+      box-shadow: 0 0 10px var(--red);
+    }
+
+    .dot.testing {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    .net-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      text-align: center;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .metric-card.active {
+      border-color: var(--blue);
+      transform: translateY(-2px);
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+    }
+
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+      direction: ltr;
+      display: inline-block;
+    }
+
+    .metric-unit {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .metric-sub {
+      margin-top: 6px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 1.3em;
+    }
+
+    .progress-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.95rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--card-soft);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--accent));
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+      min-width: 150px;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #052e16;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-dark);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #475569;
+    }
+
+    .summary-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: none;
+    }
+
+    .summary-box.show {
+      display: block;
+    }
+
+    .summary-box.error {
+      border-color: var(--red);
+      color: #fca5a5;
+    }
+
+    .summary-box.ok {
+      border-color: var(--accent);
+      color: #a7f3d0;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>فحص سرعة الإنترنت</h1>
+      <p>قياس فعلي لسرعة التنزيل والرفع وزمن الاستجابة وحالة الاتصال</p>
+    </div>
+
+    <div class="status-banner">
+      <div class="status-left">
+        <span id="connDot" class="dot"></span>
+        <span>حالة اتصال الإنترنت: <strong id="connText">جاري الفحص...</strong></span>
+      </div>
+      <div id="connMeta" class="net-meta">—</div>
+    </div>
+
+    <div class="grid">
+      <div id="cardPing" class="metric-card">
+        <div class="metric-label">زمن الاستجابة (Ping)</div>
+        <div>
+          <span id="pingValue" class="metric-value">--</span>
+          <span class="metric-unit">ms</span>
+        </div>
+        <div id="pingSub" class="metric-sub">بانتظار الفحص</div>
+      </div>
+
+      <div id="cardDownload" class="metric-card">
+        <div class="metric-label">سرعة التنزيل (Download)</div>
+        <div>
+          <span id="downloadValue" class="metric-value">--</span>
+          <span class="metric-unit">Mbps</span>
+        </div>
+        <div id="downloadSub" class="metric-sub">بانتظار الفحص</div>
+      </div>
+
+      <div id="cardUpload" class="metric-card">
+        <div class="metric-label">سرعة الرفع (Upload)</div>
+        <div>
+          <span id="uploadValue" class="metric-value">--</span>
+          <span class="metric-unit">Mbps</span>
+        </div>
+        <div id="uploadSub" class="metric-sub">بانتظار الفحص</div>
+      </div>
+    </div>
+
+    <div class="progress-card">
+      <div class="progress-top">
+        <span id="stageText">جاهز لبدء فحص سرعة الإنترنت</span>
+        <strong id="progressPct">0%</strong>
+      </div>
+      <div class="progress-track">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+
+      <div class="actions">
+        <button id="startBtn" class="btn-primary" type="button">بدء الفحص</button>
+        <button id="retestBtn" class="btn-secondary" type="button" disabled>إعادة الفحص</button>
+      </div>
+
+      <div id="summaryBox" class="summary-box"></div>
+    </div>
+
+    <footer>
+      يتم القياس عبر خوادم Cloudflare Speed Test الفعلية لقياس الأداء الحقيقي للشبكة.
+    </footer>
+  </div>
+
+  <script>
+    const DOWNLOAD_ENDPOINT = "https://speed.cloudflare.com/__down";
+    const UPLOAD_ENDPOINT = "https://speed.cloudflare.com/__up";
+
+    const connDot = document.getElementById("connDot");
+    const connText = document.getElementById("connText");
+    const connMeta = document.getElementById("connMeta");
+
+    const cardPing = document.getElementById("cardPing");
+    const cardDownload = document.getElementById("cardDownload");
+    const cardUpload = document.getElementById("cardUpload");
+
+    const pingValue = document.getElementById("pingValue");
+    const pingSub = document.getElementById("pingSub");
+    const downloadValue = document.getElementById("downloadValue");
+    const downloadSub = document.getElementById("downloadSub");
+    const uploadValue = document.getElementById("uploadValue");
+    const uploadSub = document.getElementById("uploadSub");
+
+    const stageText = document.getElementById("stageText");
+    const progressPct = document.getElementById("progressPct");
+    const progressFill = document.getElementById("progressFill");
+    const summaryBox = document.getElementById("summaryBox");
+
+    const startBtn = document.getElementById("startBtn");
+    const retestBtn = document.getElementById("retestBtn");
+
+    let activeController = null;
+    let isRunning = false;
+
+    function updateConnectionUI(testing = false) {
+      const online = navigator.onLine;
+      connDot.className = "dot" + (!online ? " offline" : testing ? " testing" : "");
+      connText.textContent = !online ? "غير متصل بالإنترنت" : testing ? "متصل (جاري الفحص...)" : "متصل بالإنترنت";
+
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn) {
+        const parts = [];
+        if (conn.effectiveType) parts.push("النوع: " + conn.effectiveType.toUpperCase());
+        if (typeof conn.downlink === "number" && conn.downlink > 0) parts.push("تقدير المتصفح: " + conn.downlink + " Mbps");
+        connMeta.textContent = parts.length ? parts.join(" • ") : "متصل";
+      } else {
+        connMeta.textContent = online ? "الاتصال نشط" : "تحقق من الشبكة";
+      }
+    }
+
+    function setProgress(pct, text) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      progressFill.style.width = clamped + "%";
+      progressPct.textContent = clamped + "%";
+      if (text) stageText.textContent = text;
+    }
+
+    function setActiveCard(card) {
+      [cardPing, cardDownload, cardUpload].forEach((c) => c.classList.remove("active"));
+      if (card) card.classList.add("active");
+    }
+
+    function showSummary(msg, type = "ok") {
+      summaryBox.textContent = msg;
+      summaryBox.className = "summary-box show " + type;
+    }
+
+    function hideSummary() {
+      summaryBox.className = "summary-box";
+      summaryBox.textContent = "";
+    }
+
+    function resetDisplay() {
+      pingValue.textContent = "--";
+      pingSub.textContent = "بانتظار الفحص";
+      downloadValue.textContent = "--";
+      downloadSub.textContent = "بانتظار الفحص";
+      uploadValue.textContent = "--";
+      uploadSub.textContent = "بانتظار الفحص";
+      setProgress(0, "جاري تجهيز الفحص...");
+      hideSummary();
+    }
+
+    async function measurePing(signal) {
+      setActiveCard(cardPing);
+      setProgress(10, "جاري قياس زمن الاستجابة (Ping)...");
+      pingSub.textContent = "جاري إرسال حزم الفحص...";
+
+      const samples = [];
+      const totalProbes = 5;
+
+      for (let i = 0; i < totalProbes; i++) {
+        const t0 = performance.now();
+        const res = await fetch(`${DOWNLOAD_ENDPOINT}?bytes=0&r=${Date.now()}-${i}`, {
+          cache: "no-store",
+          signal
+        });
+        if (!res.ok) throw new Error("تعذر الوصول إلى خادم الفحص");
+        await res.arrayBuffer();
+        const rtt = performance.now() - t0;
+        if (i > 0) samples.push(rtt); // تجاهل الطلب الأول لتهيئة الاتصال
+        setProgress(10 + ((i + 1) / totalProbes) * 15);
+      }
+
+      samples.sort((a, b) => a - b);
+      const median = samples[Math.floor(samples.length / 2)];
+      const min = samples[0];
+      const max = samples[samples.length - 1];
+      const jitter = max - min;
+
+      pingValue.textContent = median.toFixed(0);
+      pingSub.textContent = `أدنى: ${min.toFixed(0)} ms • تذبذب: ${jitter.toFixed(0)} ms`;
+      return median;
+    }
+
+    async function measureDownload(signal) {
+      setActiveCard(cardDownload);
+      setProgress(30, "جاري قياس سرعة التنزيل (Download)...");
+      downloadSub.textContent = "جاري تنزيل بيانات الاختبار...";
+
+      const targetBytes = 10_000_000; // 10 MB
+      const start = performance.now();
+      const res = await fetch(`${DOWNLOAD_ENDPOINT}?bytes=${targetBytes}&r=${Date.now()}`, {
+        cache: "no-store",
+        signal
+      });
+      if (!res.ok) throw new Error("فشل اختبار التنزيل");
+
+      let loadedBytes = 0;
+      if (res.body && typeof res.body.getReader === "function") {
+        const reader = res.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          loadedBytes += value.byteLength;
+          const elapsedSec = (performance.now() - start) / 1000;
+          if (elapsedSec > 0.05) {
+            const liveMbps = (loadedBytes * 8) / (elapsedSec * 1_000_000);
+            downloadValue.textContent = liveMbps.toFixed(2);
+          }
+          const frac = Math.min(1, loadedBytes / targetBytes);
+          setProgress(30 + frac * 35);
+        }
+      } else {
+        const buf = await res.arrayBuffer();
+        loadedBytes = buf.byteLength;
+      }
+
+      const totalSec = Math.max(0.001, (performance.now() - start) / 1000);
+      const mbps = (loadedBytes * 8) / (totalSec * 1_000_000);
+      downloadValue.textContent = mbps.toFixed(2);
+      downloadSub.textContent = `تم تنزيل ${(loadedBytes / 1_000_000).toFixed(1)} MB خلال ${totalSec.toFixed(2)} ثانية`;
+      setProgress(65);
+      return mbps;
+    }
+
+    function measureUpload(signal) {
+      setActiveCard(cardUpload);
+      setProgress(70, "جاري قياس سرعة الرفع (Upload)...");
+      uploadSub.textContent = "جاري رفع بيانات الاختبار...";
+
+      const uploadBytes = 2_000_000; // 2 MB
+      const payload = new Uint8Array(uploadBytes);
+      for (let i = 0; i < uploadBytes; i += 4096) {
+        payload[i] = i % 256;
+      }
+
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        const start = performance.now();
+
+        const onAbort = () => xhr.abort();
+        signal.addEventListener("abort", onAbort, { once: true });
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable && e.total > 0) {
+            const elapsedSec = (performance.now() - start) / 1000;
+            if (elapsedSec > 0.05) {
+              const liveMbps = (e.loaded * 8) / (elapsedSec * 1_000_000);
+              uploadValue.textContent = liveMbps.toFixed(2);
+            }
+            const frac = Math.min(1, e.loaded / e.total);
+            setProgress(70 + frac * 28);
+          }
+        };
+
+        xhr.onload = () => {
+          signal.removeEventListener("abort", onAbort);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            const totalSec = Math.max(0.001, (performance.now() - start) / 1000);
+            const mbps = (uploadBytes * 8) / (totalSec * 1_000_000);
+            uploadValue.textContent = mbps.toFixed(2);
+            uploadSub.textContent = `تم رفع ${(uploadBytes / 1_000_000).toFixed(1)} MB خلال ${totalSec.toFixed(2)} ثانية`;
+            setProgress(100, "اكتمل الفحص بنجاح");
+            resolve(mbps);
+          } else {
+            reject(new Error("فشل اختبار الرفع (HTTP " + xhr.status + ")"));
+          }
+        };
+
+        xhr.onerror = () => {
+          signal.removeEventListener("abort", onAbort);
+          reject(new Error("تعذر إرسال بيانات الرفع إلى الخادم"));
+        };
+
+        xhr.onabort = () => {
+          signal.removeEventListener("abort", onAbort);
+          reject(new DOMException("Aborted", "AbortError"));
+        };
+
+        xhr.open("POST", `${UPLOAD_ENDPOINT}?r=${Date.now()}`, true);
+        xhr.setRequestHeader("Content-Type", "application/octet-stream");
+        xhr.send(payload);
+      });
+    }
+
+    function rateConnection(downloadMbps, pingMs) {
+      if (downloadMbps >= 50 && pingMs <= 60) return "ممتاز — مناسب للبث عالي الجودة والألعاب والعمل السحابي.";
+      if (downloadMbps >= 20 && pingMs <= 120) return "جيد جدًا — مناسب للتصفح ومكالمات الفيديو والبث.";
+      if (downloadMbps >= 5) return "متوسط — مناسب للتصفح اليومي وتطبيقات المحادثة.";
+      return "ضعيف — قد تلاحظ بطئًا في التحميل أو البث.";
+    }
+
+    async function runSpeedTest() {
+      if (activeController) {
+        activeController.abort();
+      }
+
+      if (!navigator.onLine) {
+        updateConnectionUI(false);
+        showSummary("لا يوجد اتصال بالإنترنت حاليًا. تحقق من الشبكة ثم أعد المحاولة.", "error");
+        return;
+      }
+
+      isRunning = true;
+      activeController = new AbortController();
+      const { signal } = activeController;
+
+      startBtn.disabled = true;
+      retestBtn.disabled = true;
+      resetDisplay();
+      updateConnectionUI(true);
+
+      try {
+        const ping = await measurePing(signal);
+        const download = await measureDownload(signal);
+        const upload = await measureUpload(signal);
+
+        setActiveCard(null);
+        updateConnectionUI(false);
+        const quality = rateConnection(download, ping);
+        showSummary(
+          `ملخص النتيجة: التنزيل ${download.toFixed(2)} Mbps • الرفع ${upload.toFixed(2)} Mbps • Ping ${ping.toFixed(0)} ms — التقييم: ${quality}`,
+          "ok"
+        );
+      } catch (err) {
+        setActiveCard(null);
+        updateConnectionUI(false);
+        if (err && err.name === "AbortError") return;
+        setProgress(0, "تعذر إكمال الفحص");
+        showSummary("حدث خطأ أثناء الفحص: " + (err && err.message ? err.message : "تحقق من اتصالك بالإنترنت"), "error");
+      } finally {
+        isRunning = false;
+        startBtn.disabled = false;
+        retestBtn.disabled = false;
+      }
+    }
+
+    startBtn.addEventListener("click", runSpeedTest);
+    retestBtn.addEventListener("click", runSpeedTest);
+    window.addEventListener("online", () => updateConnectionUI(isRunning));
+    window.addEventListener("offline", () => updateConnectionUI(false));
+
+    updateConnectionUI(false);
+  </script>
+</body>
+</html>
