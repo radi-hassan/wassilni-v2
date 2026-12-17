@@ -208,7 +208,7 @@ mod tests {
         }
         assert!((ping_median_ms() - 21.5).abs() < 1e-6);
         assert!((ping_min_ms() - 20.0).abs() < 1e-6);
-        assert!(ping_jitter_ms() < 2.0);
+        assert!((ping_jitter_ms() - 2.0).abs() < 1e-6);
         assert_eq!(ping_loss_pct(), 0.0);
         assert!(stability_score() >= 95.0);
         assert_eq!(quality_tier(80.0, 25.0, ping_median_ms(), stability_score()), 3);
